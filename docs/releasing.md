@@ -24,9 +24,9 @@ Release notes become the "What's new" list in the update dialog. Write them as b
 
 ## How users get updates
 
-- Installed copies (from `Reminder-<version>-win-Setup.exe`) check the feed ~10 s after start, at most once an hour, and again every 30 minutes while the app keeps running in the tray, when **Check for updates automatically** is on. A banner in the main window, a one-time toast and a tray item with a dot offer **Update now**, **Remind me later** and **Skip this version**.
+- Installed copies (from `Reminder-<version>-win-Setup.exe`) check the feed ~10 s after start, at most once an hour, and again every 30 minutes while the app keeps running in the tray, when **Check for updates automatically** is on. A one-time toast, an orange chip in the footer (`v0.1.0 → 0.2.0`), a tray item and a dot on the tray icon announce it; the chip opens the update dialog with **Update now**, **Remind me later** and **Skip this version**.
 - After downloading, the user chooses **Restart now** (blocked while a reminder popup is open) or **Restart later** (installed when the app next exits).
-- **Check for updates** in the footer always checks manually and reports the result.
+- The footer version chip checks manually on click (hover shows "Check for updates") and reports Checking… / Up to date / Couldn’t check · Retry.
 - Builds that were not installed by the installer (`dotnet run`, unzipped publish) show "Updates are only available in the installed version".
 - The only network request is the public GitHub release feed. No reminders or personal data are sent. With the setting off there is no request until the button is pressed.
 

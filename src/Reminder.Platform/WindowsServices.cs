@@ -134,6 +134,22 @@ public sealed class WindowsIdleDetector : IIdleDetector
     }
 }
 
+/// <summary>Windows "Do not disturb" / Focus assist, through SHQueryUserNotificationState (quiet time or presentation mode).</summary>
+public sealed class WindowsDoNotDisturb : IDoNotDisturb
+{
+    [DllImport("shell32.dll")] private static extern int SHQueryUserNotificationState(out int state);
+
+    public bool IsActive
+    {
+        get
+        {
+            if (!OperatingSystem.IsWindows()) return false;
+            try { return SHQueryUserNotificationState(out var s) == 0 && s is 4 or 6; }
+            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { return false; }
+        }
+    }
+}
+
 public static class WindowsCursor
 {
     [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }

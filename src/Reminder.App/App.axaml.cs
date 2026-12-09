@@ -169,8 +169,13 @@ public partial class App : Application
         var menu = new NativeMenu();
 
         var next = main.NextForTray();
-        var nextLine = next is { } n ? $"NEXT · {n.Time}   {Trim(n.Message, 48)}" : "No upcoming reminders";
-        menu.Add(new NativeMenuItem(nextLine) { IsEnabled = false });
+        if (next is { } n)
+        {
+            menu.Add(new NativeMenuItem($"NEXT · {n.Time}") { IsEnabled = false });
+            menu.Add(new NativeMenuItem(Trim(n.Message, 48)) { IsEnabled = false });
+        }
+        else menu.Add(new NativeMenuItem("No upcoming reminders") { IsEnabled = false });
+        menu.Add(new NativeMenuItemSeparator());
 
         if (update.HasUpdate && update.Available is { } a)
         {
@@ -178,12 +183,10 @@ public partial class App : Application
             upd.Click += (_, _) => _shell.OpenUpdateDialog();
             menu.Add(upd);
         }
-
-        menu.Add(new NativeMenuItemSeparator());
         var open = new NativeMenuItem("Open Reminders");
         open.Click += (_, _) => _shell.ShowMain();
         menu.Add(open);
-        var quick = new NativeMenuItem("Quick add reminder     Ctrl+Alt+R");
+        var quick = new NativeMenuItem("Quick add reminder") { Gesture = new Avalonia.Input.KeyGesture(Avalonia.Input.Key.R, Avalonia.Input.KeyModifiers.Control | Avalonia.Input.KeyModifiers.Alt) };
         quick.Click += (_, _) => _shell.OpenEditor(null);
         menu.Add(quick);
         menu.Add(new NativeMenuItemSeparator());

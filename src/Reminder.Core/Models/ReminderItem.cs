@@ -43,10 +43,19 @@ public sealed class ReminderItem
 
 public static class Sounds
 {
-    public const string Chime = "chime", Bell = "bell", Silent = "silent";
-    public static readonly string[] All = [Chime, Bell, Silent];
-    public static readonly int[] SnoozeChoices = [5, 10, 15];
+    public const string Chime = "chime", Bell = "bell", SoftPing = "softping", Digital = "digital", Silent = "silent";
+    public static readonly string[] All = [Chime, Bell, SoftPing, Digital, Silent];
+    public static readonly int[] SnoozeChoices = [5, 10, 15, 30, 60];
     public static readonly int[] PopupSnoozeChoices = [5, 10, 30];
+
+    public static string DisplayName(string id) => id switch
+    {
+        Chime => "Chime", Bell => "Bell", SoftPing => "Soft ping", Digital => "Digital", Silent => "Silent", _ => id,
+    };
+
+    public static string SnoozeLabel(int minutes) => minutes % 60 == 0
+        ? (minutes == 60 ? "1 hour" : $"{minutes / 60} hours")
+        : $"{minutes} minutes";
 }
 
 public sealed class AppSettings
@@ -57,6 +66,10 @@ public sealed class AppSettings
     public string? SkippedVersion { get; set; }
     public string? ToastShownForVersion { get; set; }
     public string DefaultSoundId { get; set; } = Sounds.Chime;
+    /// <summary>0-100, applied on top of the system volume.</summary>
+    public int SoundVolume { get; set; } = 70;
+    public bool RepeatSoundUntilDismissed { get; set; } = true;
+    public bool SilentWhenDoNotDisturb { get; set; }
 
     public AppSettings Clone() => (AppSettings)MemberwiseClone();
 }

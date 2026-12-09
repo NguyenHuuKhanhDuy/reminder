@@ -20,6 +20,32 @@ public static class ReminderFormat
         return $"in {(int)span.TotalMinutes} min";
     }
 
+    /// <summary>
+    /// How far away <paramref name="at"/> is: "less than a minute", "25 min", "5 h 10 min", then whole calendar days from 24 hours on ("3 days").
+    /// </summary>
+    public static string Distance(DateTime now, DateTime at)
+    {
+        var span = at - now;
+        if (span < TimeSpan.FromMinutes(1)) return "less than a minute";
+        if (span < TimeSpan.FromHours(1)) return $"{(int)span.TotalMinutes} min";
+        if (span < TimeSpan.FromHours(24))
+            return span.Minutes > 0 ? $"{(int)span.TotalHours} h {span.Minutes} min" : $"{(int)span.TotalHours} h";
+        var days = (at.Date - now.Date).Days;
+        return days == 1 ? "1 day" : $"{days} days";
+    }
+
+    /// <summary>"today at 15:30", "tomorrow at 09:00" or "Sat, Dec 12 at 10:00".</summary>
+    public static string When(DateTime now, DateTime at)
+    {
+        var day = at.Date == now.Date ? "today"
+            : at.Date == now.Date.AddDays(1) ? "tomorrow"
+            : at.ToString("ddd, MMM d", CultureInfo.InvariantCulture);
+        return $"{day} at {at:HH:mm}";
+    }
+
+    /// <summary>"First reminder in 14 min · today at 15:00", shown in the editor under Repeat.</summary>
+    public static string FirstRing(DateTime now, DateTime at) => $"First reminder in {Distance(now, at)} · {When(now, at)}";
+
     /// <summary>Label for the list row when there are no weekday chips: "Every day" or "Once · Dec 15, 2026".</summary>
     public static string? RowLabel(ReminderItem r) => r.Repeat switch
     {

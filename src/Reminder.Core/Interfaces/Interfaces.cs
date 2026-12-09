@@ -31,8 +31,15 @@ public interface IApplicationSettingsService
 
 public interface ISoundPlayer
 {
-    void Play(string soundId);
+    /// <param name="volume">0-100, on top of the system volume.</param>
+    void Play(string soundId, int volume = 70);
     void Stop();
+}
+
+/// <summary>True while Windows "Do not disturb" (Focus assist) is on.</summary>
+public interface IDoNotDisturb
+{
+    bool IsActive { get; }
 }
 
 public interface IStartupRegistration

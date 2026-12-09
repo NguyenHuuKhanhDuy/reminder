@@ -1,13 +1,26 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Reminder.App.Controls"
         x:Class="Reminder.App.Views.ConfirmWindow"
         Width="420" SizeToContent="Height" CanResize="False" WindowStartupLocation="CenterOwner"
         Icon="avares://Reminder/Assets/reminder-64.png">
-  <StackPanel Margin="24,22,24,20" Spacing="20">
-    <TextBlock x:Name="MessageText" TextWrapping="Wrap" FontSize="14" />
-    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-      <Button Classes="secondary" Content="Cancel" Click="OnCancel" />
-      <Button x:Name="ConfirmButton" Classes="primary" Click="OnConfirm" />
-    </StackPanel>
-  </StackPanel>
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceAlt}" BorderBrush="#E4E4E0" BorderThickness="0,1,0,0" Padding="22,14">
+      <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+        <Button x:Name="CancelButton" Classes="secondary" Content="Cancel" Click="OnCancel" />
+        <Button x:Name="ConfirmButton" Classes="danger" Click="OnConfirm" />
+      </StackPanel>
+    </Border>
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Margin="24,22,24,22">
+      <Border Width="40" Height="40" CornerRadius="20" Background="#FEE2E2" VerticalAlignment="Top">
+        <c:Icon Width="20" Height="20" Data="{StaticResource IconTrash}" Stroke="#B91C1C" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </Border>
+      <StackPanel Grid.Column="1" Spacing="6">
+        <TextBlock x:Name="TitleText" FontSize="16" FontWeight="SemiBold" />
+        <TextBlock x:Name="NameText" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
+        <TextBlock x:Name="DetailText" Classes="muted" />
+        <TextBlock Classes="muted" Text="This can’t be undone." />
+      </StackPanel>
+    </Grid>
+  </DockPanel>
 </Window>

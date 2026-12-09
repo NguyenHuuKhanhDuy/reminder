@@ -19,7 +19,7 @@ public sealed partial class UpdateViewModel : ObservableObject
     public UpdateViewModel(UpdateCoordinator coordinator, IApplicationSettingsService settings)
     {
         _c = coordinator; _settings = settings;
-        _c.Changed += (_, _) => Dispatcher.UIThread.Post(Refresh);
+        _c.Changed += (_, _) => Dispatcher.UIThread.Post(() => { if (_c.State != UpdateState.UpToDate) _okUntil = default; Refresh(); });
         _settings.Changed += (_, _) => Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(AutoCheck)));
     }
 
@@ -46,6 +46,70 @@ public sealed partial class UpdateViewModel : ObservableObject
     public string ProgressText => _c.Available is { SizeBytes: > 0 } a
         ? $"{a.SizeBytes * _c.Progress / 100.0 / 1_048_576.0:0.#} of {a.SizeBytes / 1_048_576.0:0.#} MB"
         : $"{_c.Progress}%";
+    // The footer chip: idle / checking / ok (3 s) / available / failed.
+    private DateTime _okUntil;
+    private DispatcherTimer? _okTimer;
+
+    public string ChipKind
+    {
+        get
+        {
+            if (_c.State == UpdateState.Checking) return "checking";
+            if (_c.State == UpdateState.UpToDate)
+            {
+                if (_okUntil == default) StartOk();
+                if (DateTime.UtcNow < _okUntil) return "ok";
+            }
+            if (_c.HasUpdate) return "available";
+            if (_c.State == UpdateState.Failed) return "failed";
+            return "idle";
+        }
+    }
+
+    private void StartOk()
+    {
+        _okUntil = DateTime.UtcNow.AddSeconds(3);
+        _okTimer?.Stop();
+        _okTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        _okTimer.Tick += (_, _) => { _okTimer?.Stop(); OnPropertyChanged(string.Empty); };
+        _okTimer.Start();
+    }
+
+    public string ChipLabel => ChipKind switch
+    {
+        "checking" => "Checking…",
+        "ok" => "Up to date",
+        "available" => $"v{CurrentVersion} → {NewVersion}",
+        "failed" => "Couldn’t check · Retry",
+        _ => VersionLabel,
+    };
+    public string ChipHover => ChipKind == "idle" ? " · Check for updates" : "";
+    public bool ChipIsIdle => ChipKind == "idle";
+    public bool ChipIsChecking => ChipKind == "checking";
+    public bool ChipIsOk => ChipKind == "ok";
+    public bool ChipIsAvailable => ChipKind == "available";
+    public bool ChipIsFailed => ChipKind == "failed";
+    public bool ChipEnabled => ChipKind is "idle" or "available" or "failed";
+    public string ChipName => ChipKind switch
+    {
+        "idle" => $"Version {CurrentVersion}. Check for updates",
+        "available" => $"Update to {NewVersion}",
+        _ => ChipLabel,
+    };
+
+    [RelayCommand]
+    private Task Chip()
+    {
+        switch (ChipKind)
+        {
+            case "available": OpenDialog?.Invoke(); return Task.CompletedTask;
+            case "idle" or "failed": return _c.CheckAsync(manual: true);
+            default: return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>A message that is not a failure (for example: updates only work in the installed version).</summary>
+    public bool HasNotice => !string.IsNullOrEmpty(_c.Message) && _c.State is UpdateState.Idle;
     public bool HasMessage => !string.IsNullOrEmpty(_c.Message);
     public string Message => _c.Message ?? "";
     public bool IsBusy => _c.IsBusy;

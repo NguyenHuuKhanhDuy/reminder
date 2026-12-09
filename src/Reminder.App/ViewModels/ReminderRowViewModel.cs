@@ -26,12 +26,13 @@ public sealed partial class ReminderRowViewModel : ObservableObject
     private readonly Func<ReminderRowViewModel, bool, Task> _toggle;
     private readonly Action<ReminderRowViewModel> _edit;
     private readonly Func<ReminderRowViewModel, Task> _delete;
+    private readonly Func<ReminderRowViewModel, Task> _duplicate;
     private bool _silent;
 
     public ReminderRowViewModel(ReminderItem item, Func<ReminderRowViewModel, bool, Task> toggle,
-        Action<ReminderRowViewModel> edit, Func<ReminderRowViewModel, Task> delete)
+        Action<ReminderRowViewModel> edit, Func<ReminderRowViewModel, Task> delete, Func<ReminderRowViewModel, Task> duplicate)
     {
-        Item = item; _toggle = toggle; _edit = edit; _delete = delete;
+        Item = item; _toggle = toggle; _edit = edit; _delete = delete; _duplicate = duplicate;
         Time = ReminderFormat.Time(item.Time);
         Message = item.Message;
         Label = ReminderFormat.RowLabel(item);
@@ -53,6 +54,7 @@ public sealed partial class ReminderRowViewModel : ObservableObject
 
     partial void OnIsOnChanged(bool value)
     {
+        OnPropertyChanged(nameof(ToggleText));
         if (!_silent) _ = _toggle(this, value);
     }
 
@@ -63,6 +65,11 @@ public sealed partial class ReminderRowViewModel : ObservableObject
         IsOn = value;
         _silent = false;
     }
+
+    [ObservableProperty] private bool _menuOpen;
+    public string ToggleText => IsOn ? "Turn off" : "Turn on";
+    [RelayCommand] private void ToggleOn() => IsOn = !IsOn;
+    [RelayCommand] private Task Duplicate() => _duplicate(this);
 
     [RelayCommand] private void Edit() => _edit(this);
     [RelayCommand] private Task Delete() => _delete(this);

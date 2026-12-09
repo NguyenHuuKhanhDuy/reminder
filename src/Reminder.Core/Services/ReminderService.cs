@@ -36,6 +36,17 @@ public sealed class ReminderService
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>A copy right after the original in the list (same settings, message ends with " (copy)").</summary>
+    public async Task<Result> DuplicateAsync(ReminderItem source, CancellationToken ct = default)
+    {
+        var copy = source.Clone();
+        copy.Id = Guid.NewGuid();
+        const string suffix = " (copy)";
+        copy.Message = (source.Message.Length + suffix.Length > ReminderItem.MaxMessageLength
+            ? source.Message[..(ReminderItem.MaxMessageLength - suffix.Length)] : source.Message) + suffix;
+        return await SaveAsync(copy, isNew: true, ct).ConfigureAwait(false);
+    }
+
     public async Task SetEnabledAsync(ReminderItem item, bool enabled, CancellationToken ct = default)
     {
         item.Enabled = enabled;

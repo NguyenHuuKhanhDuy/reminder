@@ -97,9 +97,9 @@ public sealed class AppShell : IAppShell
         _toast.Show();
     }
 
-    public async Task<bool> ConfirmAsync(string title, string message, string confirmLabel)
+    public async Task<bool> ConfirmAsync(string title, string name, string detail, string confirmLabel)
     {
-        var w = new ConfirmWindow(title, message, confirmLabel);
+        var w = new ConfirmWindow(title, name, detail, confirmLabel);
         if (_main is { IsVisible: true } main) _ = w.ShowDialog(main); else { w.Show(); w.Activate(); }
         return await w.Completion;
     }
@@ -130,7 +130,10 @@ public sealed class AppShell : IAppShell
         var id = due.Select(d => d.Reminder.SoundId).FirstOrDefault(s => s != Sounds.Silent);
         if (id is null) return;
         var player = _sp.GetRequiredService<ISoundPlayer>();
-        player.Play(id);
+        var cfg = _sp.GetRequiredService<IApplicationSettingsService>().Current;
+        if (cfg.SilentWhenDoNotDisturb && _sp.GetRequiredService<IDoNotDisturb>().IsActive) return;
+        player.Play(id, cfg.SoundVolume);
+        if (!cfg.RepeatSoundUntilDismissed) return;
         _ringUntil = DateTime.UtcNow + RingLimit;
         _ringId = id;
         if (_ringTimer is not null) return;
@@ -138,7 +141,7 @@ public sealed class AppShell : IAppShell
         _ringTimer.Tick += (_, _) =>
         {
             if (_popup is null || DateTime.UtcNow >= _ringUntil || _ringId is null) { StopRinging(); return; }
-            player.Play(_ringId);
+            player.Play(_ringId, _sp.GetRequiredService<IApplicationSettingsService>().Current.SoundVolume);
         };
         _ringTimer.Start();
     }

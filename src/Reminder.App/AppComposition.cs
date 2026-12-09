@@ -27,6 +27,7 @@ public static class AppComposition
         s.AddSingleton<IPowerEvents, WindowsPowerEvents>();
         s.AddSingleton<IIdleDetector, WindowsIdleDetector>();
         s.AddSingleton<WindowsTaskbarTheme>();
+        s.AddSingleton<IDoNotDisturb, WindowsDoNotDisturb>();
         s.AddSingleton<ISoundPlayer, WindowsSoundPlayer>();
         s.AddSingleton<IHotkeyService, WindowsHotkeyService>();
         s.AddSingleton<WindowsStartupRegistration>(_ => new WindowsStartupRegistration(() => InstallInfo.IsInstalled));

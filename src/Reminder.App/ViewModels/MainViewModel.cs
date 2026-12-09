@@ -16,7 +16,7 @@ public interface IAppShell
     void ShowMain();
     void OpenEditor(ReminderItem? item, bool forceEnable = false);
     void OpenUpdateDialog();
-    Task<bool> ConfirmAsync(string title, string message, string confirmLabel);
+    Task<bool> ConfirmAsync(string title, string name, string detail, string confirmLabel);
     void Exit();
     /// <summary>Tells the tray that something it shows changed (startup toggle, pause, update).</summary>
     event EventHandler? TrayStateChanged;
@@ -30,13 +30,16 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly IApplicationSettingsService _settings;
     private readonly IStartupRegistration _startup;
     private readonly ISoundPlayer _sound;
+    private readonly SchedulerService _scheduler;
     private readonly DispatcherTimer _tick;
+    private Func<Task>? _retry;
     private List<ReminderItem> _all = new();
 
     public MainViewModel(ReminderService reminders, IClock clock, IApplicationSettingsService settings, IStartupRegistration startup,
-        ISoundPlayer sound, UpdateViewModel update)
+        ISoundPlayer sound, UpdateViewModel update, SchedulerService scheduler)
     {
-        _reminders = reminders; _clock = clock; _settings = settings; _startup = startup; _sound = sound; Update = update;
+        _reminders = reminders; _clock = clock; _settings = settings; _startup = startup; _sound = sound; Update = update; _scheduler = scheduler;
+        _scheduler.PauseChanged += (_, _) => Dispatcher.UIThread.Post(RefreshSummary);
         _reminders.Changed += (_, _) => Dispatcher.UIThread.Post(() => _ = ReloadAsync());
         _tick = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
         _tick.Tick += (_, _) => RefreshSummary();
@@ -58,7 +61,16 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _nextSuffix = "No upcoming reminders";
     [ObservableProperty] private bool _isEmpty;
     [ObservableProperty] private string _emptyText = "";
-    [ObservableProperty] private string? _notice;
+    [ObservableProperty] private string? _bannerError;
+    [ObservableProperty] private bool _isPaused;
+    [ObservableProperty] private string _pausedText = "";
+    [ObservableProperty] private bool _hasNoReminders;
+    [ObservableProperty] private bool _noResults;
+    [ObservableProperty] private string _noResultsText = "";
+    public bool HasBannerError => BannerError is not null;
+    public bool HasReminders => !HasNoReminders;
+    partial void OnBannerErrorChanged(string? value) => OnPropertyChanged(nameof(HasBannerError));
+    partial void OnHasNoRemindersChanged(bool value) => OnPropertyChanged(nameof(HasReminders));
 
     public bool IsAllTab => Filter == ListFilter.All;
     public bool IsTodayTab => Filter == ListFilter.Today;
@@ -73,8 +85,16 @@ public sealed partial class MainViewModel : ObservableObject
 
     public async Task ReloadAsync()
     {
-        _all = (await _reminders.ListAsync()).ToList();
-        Rebuild();
+        try
+        {
+            _all = (await _reminders.ListAsync()).ToList();
+            Rebuild();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Serilog.Log.Error(ex, "Reloading the list failed");
+            Fail("Couldn’t load your reminders.", ReloadAsync);
+        }
     }
 
     private void Rebuild()
@@ -94,26 +114,62 @@ public sealed partial class MainViewModel : ObservableObject
         if (term.Length > 0) q = q.Where(r => r.Message.Contains(term, StringComparison.CurrentCultureIgnoreCase));
 
         Rows.Clear();
-        foreach (var r in q) Rows.Add(new ReminderRowViewModel(r, OnToggleAsync, row => Shell?.OpenEditor(row.Item), DeleteRowAsync));
-        IsEmpty = Rows.Count == 0;
-        EmptyText = _all.Count == 0 ? "No reminders yet. Press New reminder to add one." : "Nothing matches.";
+        foreach (var r in q) Rows.Add(new ReminderRowViewModel(r, OnToggleAsync, row => Shell?.OpenEditor(row.Item), DeleteRowAsync, DuplicateRowAsync));
+        IsEmpty = Rows.Count == 0 && _all.Count > 0 && term.Length == 0;
+        HasNoReminders = _all.Count == 0;
+        NoResults = term.Length > 0 && Rows.Count == 0;
+        NoResultsText = $"No reminders match “{term}”";
+        EmptyText = Filter == ListFilter.Off ? "Nothing is turned off." : "Nothing scheduled for today.";
         RefreshSummary();
     }
 
     public void RefreshSummary()
     {
         var now = _clock.Now;
-        if (ReminderSchedule.NextOf(_all, now) is { } n)
+        if (_scheduler.PausedUntil is { } until)
         {
-            NextPrefix = "Next: ";
-            NextMessage = n.Item.Message;
-            NextSuffix = $" at {ReminderFormat.Time(TimeOnly.FromDateTime(n.At))} · {ReminderFormat.RelativeIn(n.At - now)}";
+            IsPaused = true;
+            PausedText = $"Paused until {ReminderFormat.When(now, until)}";
+            NextPrefix = ""; NextMessage = ""; NextSuffix = "";
         }
         else
         {
-            NextPrefix = ""; NextMessage = ""; NextSuffix = "No upcoming reminders";
+            IsPaused = false;
+            if (ReminderSchedule.NextOf(_all, now) is { } n)
+            {
+                NextPrefix = "Next: ";
+                NextMessage = n.Item.Message;
+                NextSuffix = n.At.Date == now.Date
+                    ? $" at {ReminderFormat.Time(TimeOnly.FromDateTime(n.At))} · {ReminderFormat.RelativeIn(n.At - now)}"
+                    : $" · {ReminderFormat.When(now, n.At)}";
+            }
+            else
+            {
+                NextPrefix = ""; NextMessage = "";
+                NextSuffix = _all.Count == 0 ? "No reminders yet" : _all.All(r => !r.Enabled) ? "No upcoming reminders · all are turned off" : "No upcoming reminders";
+            }
         }
         Shell?.RaiseTrayStateChanged();
+    }
+
+    [RelayCommand] private void ResumeNow() => _scheduler.Resume();
+    [RelayCommand] private void ClearSearch() => SearchText = "";
+    [RelayCommand] private void DismissBanner() { BannerError = null; _retry = null; }
+    [RelayCommand]
+    private async Task RetryBanner()
+    {
+        var retry = _retry;
+        BannerError = null; _retry = null;
+        if (retry is not null) await retry();
+    }
+
+    private void Fail(string text, Func<Task> retry) { BannerError = text; _retry = retry; }
+
+    private async Task Guard(Func<Task> action)
+    {
+        try { await action(); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        { Fail("Couldn’t save your reminders. Check that the disk isn’t full or read-only.", () => Guard(action)); }
     }
 
     /// <summary>For the tray menu.</summary>
@@ -130,7 +186,7 @@ public sealed partial class MainViewModel : ObservableObject
             Shell?.OpenEditor(row.Item, forceEnable: true);
             return;
         }
-        await _reminders.SetEnabledAsync(row.Item, on);
+        await Guard(() => _reminders.SetEnabledAsync(row.Item, on));
     }
 
     [RelayCommand] private void SelectTab(string tab) => Filter = Enum.Parse<ListFilter>(tab);
@@ -138,8 +194,15 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task DeleteRowAsync(ReminderRowViewModel row)
     {
         if (Shell is null) return;
-        if (await Shell.ConfirmAsync("Delete reminder", $"Delete \"{row.Message}\"? This cannot be undone.", "Delete"))
-            await _reminders.DeleteAsync(row.Item.Id);
+        var detail = $"{row.Time} · {ReminderFormat.RepeatSummary(row.Item)}";
+        if (await Shell.ConfirmAsync("Delete this reminder?", row.Message, detail, "Delete"))
+            await Guard(() => _reminders.DeleteAsync(row.Item.Id));
+    }
+
+    private async Task DuplicateRowAsync(ReminderRowViewModel row)
+    {
+        var r = await _reminders.DuplicateAsync(row.Item);
+        if (!r.IsSuccess) Fail(r.Error!.Message, () => DuplicateRowAsync(row));
     }
 
     // Footer
@@ -153,7 +216,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (value == _startup.IsEnabled) return;
             var r = _startup.Set(value);
-            Notice = r.IsSuccess ? null : r.Error!.Message;
+            BannerError = r.IsSuccess ? null : r.Error!.Message;
             OnPropertyChanged();
             Shell?.RaiseTrayStateChanged();
         }
@@ -165,14 +228,41 @@ public sealed partial class MainViewModel : ObservableObject
         set { if (value != _settings.Current.HideToTrayOnClose) { _ = _settings.UpdateAsync(s => s.HideToTrayOnClose = value); OnPropertyChanged(); } }
     }
 
-    public string[] SoundIds { get; } = Sounds.All;
-    public string DefaultSound
+    // Sound settings panel
+    public SoundOption[] SoundOptions { get; } = Sounds.All.Select(id => new SoundOption(id, Sounds.DisplayName(id))).ToArray();
+    public SoundOption DefaultSoundOption
     {
-        get => _settings.Current.DefaultSoundId;
-        set { if (value != _settings.Current.DefaultSoundId) { _ = _settings.UpdateAsync(s => s.DefaultSoundId = value); OnPropertyChanged(); _sound.Play(value); } }
+        get => SoundOptions.FirstOrDefault(o => o.Id == _settings.Current.DefaultSoundId) ?? SoundOptions[0];
+        set { if (value is not null && value.Id != _settings.Current.DefaultSoundId) { _ = _settings.UpdateAsync(s => s.DefaultSoundId = value.Id); OnPropertyChanged(); } }
     }
 
-    [RelayCommand] private void PreviewDefaultSound() => _sound.Play(DefaultSound);
+    public double Volume
+    {
+        get => _settings.Current.SoundVolume;
+        set
+        {
+            var v = (int)Math.Round(Math.Clamp(value, 0, 100));
+            if (v == _settings.Current.SoundVolume) return;
+            _ = _settings.UpdateAsync(s => s.SoundVolume = v);
+            OnPropertyChanged(); OnPropertyChanged(nameof(VolumeLabel));
+        }
+    }
+    public string VolumeLabel => $"{_settings.Current.SoundVolume}%";
+
+    public bool RepeatSound
+    {
+        get => _settings.Current.RepeatSoundUntilDismissed;
+        set { if (value != _settings.Current.RepeatSoundUntilDismissed) { _ = _settings.UpdateAsync(s => s.RepeatSoundUntilDismissed = value); OnPropertyChanged(); } }
+    }
+
+    public bool SilentWhenDnd
+    {
+        get => _settings.Current.SilentWhenDoNotDisturb;
+        set { if (value != _settings.Current.SilentWhenDoNotDisturb) { _ = _settings.UpdateAsync(s => s.SilentWhenDoNotDisturb = value); OnPropertyChanged(); } }
+    }
+
+    [RelayCommand] private void PreviewDefaultSound() => _sound.Play(_settings.Current.DefaultSoundId, _settings.Current.SoundVolume);
+    [RelayCommand] private void PreviewOption(SoundOption option) => _sound.Play(option.Id, _settings.Current.SoundVolume);
 
     public void NotifyStartupChanged() => OnPropertyChanged(nameof(StartWithWindows));
 }

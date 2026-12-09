@@ -76,7 +76,7 @@ public class EditorViewModelTests
         var (vm, repo, _) = Make();
         vm.Message = "  ";
         await vm.SaveCommand.ExecuteAsync(null);
-        Assert.NotNull(vm.Error);
+        Assert.Equal("Enter a message.", vm.MessageError);
         Assert.Empty(repo.Items);
     }
 
@@ -97,7 +97,7 @@ public class EditorViewModelTests
         vm.Message = "x"; vm.SelectModeCommand.Execute("Custom");
         foreach (var d in vm.Days) d.On = false;
         await vm.SaveCommand.ExecuteAsync(null);
-        Assert.Equal("Pick at least one day.", vm.Error);
+        Assert.Equal("Pick at least one day.", vm.DaysError);
         Assert.Empty(repo.Items);
     }
 
@@ -124,9 +124,9 @@ public class EditorViewModelTests
         var (vm, repo, clock) = Make();
         vm.Message = "x"; vm.Hour = "09"; vm.Minute = "00";
         vm.SelectModeCommand.Execute("Once");
-        vm.OnceDate = new DateTimeOffset(clock.Now.Date);
+        vm.OnceDate = clock.Now.Date;
         await vm.SaveCommand.ExecuteAsync(null);
-        Assert.NotNull(vm.Error);
+        Assert.Equal("Dec 9 at 09:00 has already passed. Pick a later time.", vm.DateError);
         Assert.Empty(repo.Items);
     }
 
@@ -136,7 +136,7 @@ public class EditorViewModelTests
         var old = new ReminderItem { Message = "Renew domain", Time = new TimeOnly(14, 0), Repeat = RepeatMode.Once, OnceDate = new DateOnly(2026, 12, 1), Enabled = false };
         var (vm, repo, clock) = Make(old, force: true);
         repo.Items.Add(old);
-        vm.OnceDate = new DateTimeOffset(clock.Now.Date.AddDays(3));
+        vm.OnceDate = clock.Now.Date.AddDays(3);
         await vm.SaveCommand.ExecuteAsync(null);
         Assert.True(repo.Items.Single().Enabled);
         Assert.Equal(new DateOnly(2026, 12, 12), repo.Items.Single().OnceDate);

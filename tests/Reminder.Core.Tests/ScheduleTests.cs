@@ -11,6 +11,16 @@ public class ScheduleTests
     // 2026-12-09 is a Wednesday, 2026-12-11 a Friday.
     private static DateTime D(int day, string time) => new DateTime(2026, 12, day).Add(TimeSpan.Parse(time));
 
+    [Theory]
+    [InlineData(9, "14:14", 9, "15:00", "First reminder in 46 min · today at 15:00")]
+    [InlineData(9, "16:00", 10, "15:00", "First reminder in 23 h · tomorrow at 15:00")]
+    [InlineData(9, "15:00", 12, "15:00", "First reminder in 3 days · Sat, Dec 12 at 15:00")]
+    [InlineData(9, "14:00", 9, "14:00:30", "First reminder in less than a minute · today at 14:00")]
+    [InlineData(9, "09:00", 9, "14:10", "First reminder in 5 h 10 min · today at 14:10")]
+    [InlineData(9, "09:00", 10, "14:00", "First reminder in 1 day · tomorrow at 14:00")]
+    public void FirstRing_text(int nowDay, string nowTime, int atDay, string atTime, string expected) =>
+        Assert.Equal(expected, ReminderFormat.FirstRing(D(nowDay, nowTime), D(atDay, atTime)));
+
     [Fact]
     public void Daily_today_later() => Assert.Equal(D(9, "15:30"), ReminderSchedule.Next(R("15:30", RepeatMode.Daily), D(9, "14:00")));
 
