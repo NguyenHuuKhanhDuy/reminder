@@ -71,6 +71,13 @@ public sealed partial class EditorViewModel : ObservableObject
     }
 
     public string Title { get; }
+    public bool IsEditing => !_isNew;
+    public string SaveLabel => _isNew ? "Save reminder" : "Save changes";
+    public string FirstRingPrefix => _isNew ? "First reminder in " : "Next reminder in ";
+    public ReminderItem Item => _item;
+    /// <summary>Asks the shell to confirm and delete this reminder (Edit mode only).</summary>
+    public event Action<ReminderItem>? DeleteRequested;
+    [RelayCommand] private void Delete() => DeleteRequested?.Invoke(_item);
     public SoundOption[] SoundOptions { get; } = Sounds.All.Select(id => new SoundOption(id, Sounds.DisplayName(id))).ToArray();
     public SnoozeOption[] SnoozeOptions { get; } = Sounds.SnoozeChoices.Select(m => new SnoozeOption(m, Sounds.SnoozeLabel(m))).ToArray();
     public ObservableCollection<DayToggle> Days { get; } = new();
@@ -165,9 +172,12 @@ public sealed partial class EditorViewModel : ObservableObject
     partial void OnSelectedSoundChanged(string value) => OnPropertyChanged(nameof(SelectedSoundOption));
     partial void OnSelectedSnoozeChanged(int value) => OnPropertyChanged(nameof(SelectedSnoozeOption));
 
-    partial void OnHourChanged(string value) { OnPropertyChanged(nameof(DailyText)); DateError = null; RaiseFirstRing(); }
-    partial void OnMinuteChanged(string value) { OnPropertyChanged(nameof(DailyText)); DateError = null; RaiseFirstRing(); }
+    partial void OnHourChanged(string value) { if (Digits(value) is var h && h != value) { Hour = h; return; } OnPropertyChanged(nameof(DailyText)); DateError = null; RaiseFirstRing(); }
+    partial void OnMinuteChanged(string value) { if (Digits(value) is var m && m != value) { Minute = m; return; } OnPropertyChanged(nameof(DailyText)); DateError = null; RaiseFirstRing(); }
     partial void OnOnceDateChanged(DateTime? value) { OnPropertyChanged(nameof(DateLabel)); DateError = null; RaiseFirstRing(); }
+
+    /// <summary>Time boxes take digits only (typing and pasting).</summary>
+    private static string Digits(string s) => new(s.Where(char.IsAsciiDigit).Take(2).ToArray());
 
     /// <summary>Today, or tomorrow when the chosen time has already passed today.</summary>
     private DateTime ResolveDate(DateOnly? saved)

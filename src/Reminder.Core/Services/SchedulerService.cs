@@ -31,6 +31,19 @@ public sealed class SchedulerService : IDisposable
 
     public event Action<IReadOnlyList<DueItem>>? BatchDue;
     public event EventHandler? PauseChanged;
+    /// <summary>Raised when a snooze starts, is cancelled, or fires. May fire on any thread.</summary>
+    public event EventHandler? SnoozeChanged;
+
+    /// <summary>The reminders that are snoozed right now (copy), with when they fire again.</summary>
+    public IReadOnlyList<SnoozeEntry> Snoozes { get { lock (_gate) return _engine.State.Snoozes.Select(s => new SnoozeEntry { ReminderId = s.ReminderId, Until = s.Until, Occurrence = s.Occurrence }).ToList(); } }
+
+    /// <summary>Cancel snooze: the reminder stays on and this one occurrence is dropped.</summary>
+    public void CancelSnooze(Guid reminderId)
+    {
+        lock (_gate) { _engine.State.Snoozes.RemoveAll(s => s.ReminderId == reminderId); _stateStore.Save(_engine.State); }
+        SnoozeChanged?.Invoke(this, EventArgs.Empty);
+        _ = PollAsync();
+    }
 
     public DateTime? PausedUntil { get { lock (_gate) return _engine.IsPaused(_clock.Now) ? _engine.State.PausedUntil : null; } }
 
@@ -43,6 +56,7 @@ public sealed class SchedulerService : IDisposable
     public void Snooze(DueItem item, int minutes)
     {
         lock (_gate) { _engine.Snooze(item, minutes, _clock.Now); _stateStore.Save(_engine.State); }
+        SnoozeChanged?.Invoke(this, EventArgs.Empty);
         _ = PollAsync();
     }
 
@@ -87,6 +101,7 @@ public sealed class SchedulerService : IDisposable
                 Arm(list, now);
             }
             if (wasPaused) PauseChanged?.Invoke(this, EventArgs.Empty);
+            if (due.Count > 0) SnoozeChanged?.Invoke(this, EventArgs.Empty);
             if (due.Count > 0)
             {
                 _log.LogInformation("{Count} reminder(s) due", due.Count);

@@ -1,0 +1,37 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Reminder.App.ViewModels"
+        x:Class="Reminder.App.Views.QuickAddWindow"
+        x:DataType="vm:QuickAddViewModel"
+        Title="Quick add reminder" Width="560" SizeToContent="Height" CanResize="False" SystemDecorations="None" TransparencyLevelHint="Transparent"
+        WindowStartupLocation="CenterScreen" Topmost="True" ShowInTaskbar="False" Background="Transparent"
+        Icon="avares://Reminder/Assets/reminder-64.png">
+  <Border Margin="30" CornerRadius="14" ClipToBounds="True" Background="White" BorderBrush="#DCDCD6" BorderThickness="1" BoxShadow="0 24 60 0 #66000000">
+  <StackPanel AutomationProperties.Name="Quick add reminder">
+    <StackPanel Margin="16,16,16,14" Spacing="12">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+        <Image Source="avares://Reminder/Assets/reminder-256.png" Width="22" Height="22" VerticalAlignment="Center" />
+        <TextBox x:Name="MessageBox" Grid.Column="1" Text="{Binding Message}" Watermark="What should I remind you about?" MaxLength="200"
+                 FontSize="17" FontWeight="Medium" Height="40" BorderThickness="0" Background="Transparent" AutomationProperties.Name="Reminder message" />
+        <TextBox x:Name="TimeBox" Grid.Column="2" Text="{Binding TimeText}" Width="76" Height="36" MaxLength="5" FontSize="16" FontWeight="SemiBold"
+                 TextAlignment="Center" BorderThickness="1.5" BorderBrush="{DynamicResource Accent}" CornerRadius="8" Background="White" Padding="0" VerticalContentAlignment="Center" AutomationProperties.Name="Time" />
+      </Grid>
+      <WrapPanel Margin="32,0,0,0">
+        <Button Classes="qchip" Classes.on="{Binding IsIn15}" Content="In 15 min" Command="{Binding ChooseCommand}"><Button.CommandParameter><vm:QuickPreset>In15</vm:QuickPreset></Button.CommandParameter></Button>
+        <Button Classes="qchip" Classes.on="{Binding IsIn1Hour}" Content="In 1 hour" Command="{Binding ChooseCommand}"><Button.CommandParameter><vm:QuickPreset>In1Hour</vm:QuickPreset></Button.CommandParameter></Button>
+        <Button Classes="qchip" Classes.on="{Binding IsTomorrow}" Content="Tomorrow 09:00" Command="{Binding ChooseCommand}"><Button.CommandParameter><vm:QuickPreset>Tomorrow</vm:QuickPreset></Button.CommandParameter></Button>
+        <Button Classes="qchip" Content="Pick time…" Command="{Binding PickTimeCommand}" />
+      </WrapPanel>
+      <TextBlock Margin="32,0,0,0" Text="{Binding Error}" IsVisible="{Binding HasError}" FontSize="12" FontWeight="Medium" Foreground="#B91C1C" />
+    </StackPanel>
+    <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="#E4E4E0" BorderThickness="0,1,0,0" Padding="16,10">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="14">
+        <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="#5F5F66" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" FontSize="12" Foreground="#5F5F66"><Run Text="Enter" FontWeight="SemiBold" Foreground="#3F3F46" /><Run Text=" save" /></TextBlock>
+        <TextBlock Grid.Column="2" FontSize="12" Foreground="#5F5F66"><Run Text="Esc" FontWeight="SemiBold" Foreground="#3F3F46" /><Run Text=" cancel" /></TextBlock>
+        <Button Grid.Column="3" Classes="qlink" Content="More options" Command="{Binding MoreOptionsCommand}" />
+      </Grid>
+    </Border>
+  </StackPanel>
+  </Border>
+</Window>

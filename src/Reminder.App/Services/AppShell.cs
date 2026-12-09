@@ -63,17 +63,47 @@ public sealed class AppShell : IAppShell
         _ = _sp.GetRequiredService<MainViewModel>().ReloadAsync();
     }
 
-    public void OpenEditor(ReminderItem? item, bool forceEnable = false)
+    public void OpenEditor(ReminderItem? item, bool forceEnable = false, ReminderItem? prefill = null)
     {
         if (_editor is not null) { _editor.Activate(); return; }
         var vm = new EditorViewModel(_sp.GetRequiredService<ReminderService>(), _sp.GetRequiredService<ISoundPlayer>(),
             _sp.GetRequiredService<IClock>(), _sp.GetRequiredService<IApplicationSettingsService>().Current, item, forceEnable);
+        if (prefill is not null) { vm.Message = prefill.Message; vm.Hour = prefill.Time.Hour.ToString("00"); vm.Minute = prefill.Time.Minute.ToString("00"); }
         var w = new EditorWindow { DataContext = vm };
         vm.CloseRequested += _ => w.Close();
+        vm.DeleteRequested += async r =>
+        {
+            var detail = $"{Reminder.Core.Scheduling.ReminderFormat.Time(r.Time)} · {Reminder.Core.Scheduling.ReminderFormat.RepeatSummary(r)}";
+            var confirm = new ConfirmWindow("Delete this reminder?", r.Message, detail, "Delete");
+            _ = confirm.ShowDialog(w);
+            if (!await confirm.Completion) return;
+            try { await _sp.GetRequiredService<ReminderService>().DeleteAsync(r.Id); w.Close(); }
+            catch (Exception) { vm.Error = "Couldn’t delete the reminder. Try again."; }
+        };
         w.Closed += (_, _) => { _editor = null; };
         _editor = w;
         if (_main is { IsVisible: true } main) _ = w.ShowDialog(main);
         else { w.Show(); w.Activate(); }
+    }
+
+    private QuickAddWindow? _quick;
+
+    /// <summary>Ctrl+Alt+R: the compact add box. "More options" hands what was typed to the full editor.</summary>
+    public void OpenQuickAdd()
+    {
+        if (_quick is not null) { _quick.Activate(); return; }
+        var vm = new QuickAddViewModel(_sp.GetRequiredService<ReminderService>(), _sp.GetRequiredService<IClock>(),
+            _sp.GetRequiredService<IApplicationSettingsService>().Current);
+        var w = new QuickAddWindow { DataContext = vm };
+        vm.CloseRequested += saved =>
+        {
+            w.Close();
+            if (saved) _ = _sp.GetRequiredService<MainViewModel>().ReloadAsync();
+        };
+        vm.MoreOptionsRequested += item => OpenEditor(null, prefill: item);
+        w.Closed += (_, _) => _quick = null;
+        _quick = w;
+        w.Show();
     }
 
     public void OpenUpdateDialog()

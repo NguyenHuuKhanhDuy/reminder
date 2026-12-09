@@ -121,15 +121,16 @@
       <!-- List and its empty states -->
       <Panel Grid.Row="4">
         <!-- No reminders at all -->
-        <StackPanel IsVisible="{Binding HasNoReminders}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Margin="0,0,0,40">
-          <Border Width="64" Height="64" CornerRadius="32" Background="{DynamicResource AccentSoft}" HorizontalAlignment="Center">
-            <Path Width="26" Height="30" Stretch="Uniform" Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round" Data="{StaticResource BellIcon}" />
-          </Border>
-          <TextBlock Text="No reminders yet" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
-          <TextBlock Classes="muted" Text="Add one and it will pop up in the middle of your screen." HorizontalAlignment="Center" />
-          <Button Classes="primary" Margin="0,6,0,0" HorizontalAlignment="Center" Command="{Binding NewReminderCommand}" Content="+  New reminder" />
-          <TextBlock Classes="muted" FontSize="12" HorizontalAlignment="Center" Text="Tip: press Ctrl+Alt+R from anywhere to add one." />
-        </StackPanel>
+        <Panel IsVisible="{Binding HasNoReminders}">
+          <Rectangle RadiusX="14" RadiusY="14" Stroke="#DCDCD6" StrokeThickness="1.5" StrokeDashArray="4,3" Margin="1" />
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
+            <Image Source="avares://Reminder/Assets/reminder-256.png" Width="88" Height="88" HorizontalAlignment="Center" />
+            <TextBlock Text="No reminders yet" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,4,0,0" />
+            <TextBlock Text="Create one and it will pop up in the middle of your screen at the right time." MaxWidth="380" TextWrapping="Wrap" TextAlignment="Center" FontSize="14" Foreground="#52525B" HorizontalAlignment="Center" />
+            <Button Classes="primary" Height="40" Padding="18,0" FontSize="14" Margin="0,6,0,0" HorizontalAlignment="Center" Command="{Binding NewReminderCommand}" Content="Create your first reminder" />
+            <TextBlock FontSize="12" Foreground="#5F5F66" HorizontalAlignment="Center"><Run Text="Tip: press " /><Run Text="Ctrl+Alt+R" FontWeight="SemiBold" Foreground="#3F3F46" /><Run Text=" anywhere to add one quickly." /></TextBlock>
+          </StackPanel>
+        </Panel>
         <!-- Search with no results -->
         <StackPanel IsVisible="{Binding NoResults}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="0,0,0,40">
           <c:Icon Width="32" Height="32" Data="{StaticResource IconSearch}" Stroke="#A1A1AA" HorizontalAlignment="Center" />
@@ -138,15 +139,19 @@
         </StackPanel>
         <!-- Empty tab -->
         <TextBlock IsVisible="{Binding IsEmpty}" Text="{Binding EmptyText}" Classes="muted" HorizontalAlignment="Center" Margin="0,40" />
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" IsVisible="{Binding HasRows}">
           <ItemsControl ItemsSource="{Binding Rows}">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:ReminderRowViewModel">
-                <Border Classes="row" Classes.open="{Binding MenuOpen}" BorderBrush="{DynamicResource LineSoft}" BorderThickness="1" CornerRadius="10" Padding="14,8" Background="{DynamicResource Surface}"
+                <Border Classes="row" Classes.open="{Binding MenuOpen}" Classes.snoozed="{Binding IsSnoozed}" BorderBrush="{DynamicResource LineSoft}" BorderThickness="1" CornerRadius="10" Padding="14,8" Background="{DynamicResource Surface}"
                         Opacity="{Binding IsOn, Converter={x:Static vm:Converters.OnOpacity}}">
                   <Grid ColumnDefinitions="76,*,Auto,Auto" ColumnSpacing="14">
-                    <TextBlock Text="{Binding Time}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Time}" FontSize="22" FontWeight="SemiBold" IsVisible="{Binding NotSnoozed}" />
+                      <TextBlock Text="{Binding SnoozedTime}" FontSize="22" FontWeight="SemiBold" Foreground="#92400E" IsVisible="{Binding IsSnoozed}" />
+                      <TextBlock Text="{Binding Time}" FontSize="11" Foreground="#71717A" TextDecorations="Strikethrough" IsVisible="{Binding IsSnoozed}" />
+                    </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
                       <TextBlock Text="{Binding Message}" FontSize="14" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
                       <ItemsControl ItemsSource="{Binding Chips}" IsVisible="{Binding HasChips}">
@@ -160,8 +165,13 @@
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
                       <TextBlock Text="{Binding Label}" IsVisible="{Binding HasLabel}" FontSize="12" Classes="muted" />
+                      <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsSnoozed}">
+                        <c:Icon Width="13" Height="13" Data="{StaticResource IconClock}" Stroke="#92400E" StrokeWidth="2.2" VerticalAlignment="Center" />
+                        <TextBlock FontSize="12" Foreground="#92400E"><Run Text="Snoozed" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding SnoozeLine}" /></TextBlock>
+                      </StackPanel>
                     </StackPanel>
-                    <ToggleSwitch Grid.Column="2" OnContent="" OffContent="" IsChecked="{Binding IsOn}" VerticalAlignment="Center" AutomationProperties.Name="Turn reminder on or off" />
+                    <Button Grid.Column="2" Classes="snoozecancel" Content="Cancel snooze" Command="{Binding CancelSnoozeCommand}" IsVisible="{Binding IsSnoozed}" VerticalAlignment="Center" />
+                    <ToggleSwitch Grid.Column="2" OnContent="" OffContent="" IsChecked="{Binding IsOn}" VerticalAlignment="Center" IsVisible="{Binding NotSnoozed}" AutomationProperties.Name="Turn reminder on or off" />
                     <Button Grid.Column="3" Classes="ghost" Classes.open="{Binding MenuOpen}" Content="⋯" FontSize="18" Width="36" VerticalAlignment="Center" AutomationProperties.Name="More options">
                       <Button.Flyout>
                         <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="menu" Opened="OnRowMenuOpened" Closed="OnRowMenuClosed">

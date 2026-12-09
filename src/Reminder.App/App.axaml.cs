@@ -92,7 +92,7 @@ public partial class App : Application
         };
 
         var hotkey = _services.GetRequiredService<IHotkeyService>();
-        hotkey.Register(() => Dispatcher.UIThread.Post(() => _shell.OpenEditor(null)));
+        hotkey.Register(() => Dispatcher.UIThread.Post(() => _shell.OpenQuickAdd()));
 
         BuildTray();
 
@@ -102,7 +102,7 @@ public partial class App : Application
         _ = main.ReloadAsync();
         _ = scheduler.StartAsync();
         if (Program.InitialCommand != StartupCommand.Background) _shell.ShowMain();
-        if (Program.InitialCommand == StartupCommand.QuickAdd) _shell.OpenEditor(null);
+        if (Program.InitialCommand == StartupCommand.QuickAdd) _shell.OpenQuickAdd();
 
         StartUpdateChecks(coordinator);
     }
@@ -113,7 +113,7 @@ public partial class App : Application
         switch (cmd)
         {
             case StartupCommand.Open: _shell.ShowMain(); break;
-            case StartupCommand.QuickAdd: _shell.OpenEditor(null); break;
+            case StartupCommand.QuickAdd: _shell.OpenQuickAdd(); break;
         }
     }
 
@@ -187,7 +187,7 @@ public partial class App : Application
         open.Click += (_, _) => _shell.ShowMain();
         menu.Add(open);
         var quick = new NativeMenuItem("Quick add reminder") { Gesture = new Avalonia.Input.KeyGesture(Avalonia.Input.Key.R, Avalonia.Input.KeyModifiers.Control | Avalonia.Input.KeyModifiers.Alt) };
-        quick.Click += (_, _) => _shell.OpenEditor(null);
+        quick.Click += (_, _) => _shell.OpenQuickAdd();
         menu.Add(quick);
         menu.Add(new NativeMenuItemSeparator());
 

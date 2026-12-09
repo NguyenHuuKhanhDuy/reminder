@@ -524,4 +524,57 @@
     <Setter Property="Background" Value="#ECECE8" />
     <Setter Property="Height" Value="1" />
   </Style>
+  <!-- Snoozed list row -->
+  <Style Selector="Border.row.snoozed">
+    <Setter Property="Background" Value="#FFFBEB" />
+    <Setter Property="BorderBrush" Value="#FDE68A" />
+  </Style>
+  <Style Selector="Button.snoozecancel">
+    <Setter Property="Height" Value="32" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Background" Value="White" />
+    <Setter Property="BorderBrush" Value="#FCD34D" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="#92400E" />
+  </Style>
+  <Style Selector="Button.snoozecancel:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#FFFBEB" />
+    <Setter Property="BorderBrush" Value="#FCD34D" />
+    <Setter Property="Foreground" Value="#92400E" />
+  </Style>
+  <!-- Grouped popup rows -->
+  <Style Selector="Border.grow.now"><Setter Property="Background" Value="#EEF3FE" /></Style>
+  <Style Selector="TextBlock.gtime"><Setter Property="Foreground" Value="#52525B" /></Style>
+  <Style Selector="TextBlock.gtime.now"><Setter Property="Foreground" Value="{DynamicResource Accent}" /><Setter Property="FontWeight" Value="Bold" /></Style>
+  <Style Selector="TextBlock.gmsg"><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="Medium" /></Style>
+  <Style Selector="TextBlock.gmsg.now"><Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+  <Style Selector="Button.gdone">
+    <Setter Property="Height" Value="32" /><Setter Property="MinHeight" Value="0" /><Setter Property="Padding" Value="12,0" />
+    <Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Background" Value="White" /><Setter Property="BorderBrush" Value="{DynamicResource Line}" /><Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Button.gdone.now"><Setter Property="BorderBrush" Value="#C9D7F8" /></Style>
+  <Style Selector="Button.gdone:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#F4F4F2" /></Style>
+  <Style Selector="Button.deletelink">
+    <Setter Property="Height" Value="38" /><Setter Property="Padding" Value="10,0" /><Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="#B91C1C" /><Setter Property="FontWeight" Value="Medium" /><Setter Property="CornerRadius" Value="8" />
+  </Style>
+  <Style Selector="Button.deletelink:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#FEF2F2" /><Setter Property="Foreground" Value="#B91C1C" /></Style>
+  <!-- Quick add -->
+  <Style Selector="Button.qchip">
+    <Setter Property="Height" Value="28" /><Setter Property="MinHeight" Value="0" /><Setter Property="Padding" Value="10,0" /><Setter Property="Margin" Value="0,0,6,6" />
+    <Setter Property="FontSize" Value="12" /><Setter Property="CornerRadius" Value="14" /><Setter Property="Background" Value="White" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Line}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="Foreground" Value="#3F3F46" />
+  </Style>
+  <Style Selector="Button.qchip.on"><Setter Property="Background" Value="#E8EFFD" /><Setter Property="BorderBrush" Value="{DynamicResource Accent}" /><Setter Property="Foreground" Value="#1D4ED8" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+  <Style Selector="Button.qchip.on /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#E8EFFD" /><Setter Property="BorderBrush" Value="{DynamicResource Accent}" /><Setter Property="Foreground" Value="#1D4ED8" /></Style>
+  <Style Selector="Button.qlink">
+    <Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="0" /><Setter Property="MinHeight" Value="0" /><Setter Property="Height" Value="18" />
+    <Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="Medium" /><Setter Property="Foreground" Value="{DynamicResource Accent}" />
+  </Style>
+  <Style Selector="Button.qlink:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="#1D4ED8" /></Style>
 </Styles>

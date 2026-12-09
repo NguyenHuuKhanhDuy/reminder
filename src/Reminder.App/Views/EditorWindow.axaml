@@ -8,10 +8,18 @@
         WindowStartupLocation="CenterOwner" Icon="avares://Reminder/Assets/reminder-64.png">
   <DockPanel>
     <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceAlt}" BorderBrush="#E4E4E0" BorderThickness="0,1,0,0" Padding="22,14">
-      <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-        <Button Classes="secondary" Content="Cancel" Command="{Binding CancelCommand}" />
-        <Button Classes="primary" Content="Save reminder" Command="{Binding SaveCommand}" />
-      </StackPanel>
+      <Grid ColumnDefinitions="Auto,*">
+        <Button Classes="deletelink" IsVisible="{Binding IsEditing}" Command="{Binding DeleteCommand}" AutomationProperties.Name="Delete reminder">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <c:Icon Width="15" Height="15" Data="{StaticResource IconTrash}" Stroke="#B91C1C" VerticalAlignment="Center" />
+            <TextBlock Text="Delete" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="secondary" Content="Cancel" Command="{Binding CancelCommand}" />
+          <Button Classes="primary" Content="{Binding SaveLabel}" Command="{Binding SaveCommand}" />
+        </StackPanel>
+      </Grid>
     </Border>
 
     <StackPanel Margin="22,20" Spacing="20">
@@ -31,9 +39,9 @@
         <TextBlock Classes="label" Text="Time" />
         <StackPanel Orientation="Horizontal" Spacing="14">
           <StackPanel Orientation="Horizontal" Spacing="6">
-            <TextBox Text="{Binding Hour}" Width="68" Height="58" MaxLength="2" FontSize="30" FontWeight="SemiBold" TextAlignment="Center" VerticalContentAlignment="Center" AutomationProperties.Name="Hour" />
+            <TextBox x:Name="HourBox" Text="{Binding Hour}" Width="68" Height="58" MaxLength="2" FontSize="30" FontWeight="SemiBold" TextAlignment="Center" VerticalContentAlignment="Center" AutomationProperties.Name="Hour" />
             <TextBlock Text=":" FontSize="28" FontWeight="SemiBold" Foreground="#A1A1AA" VerticalAlignment="Center" />
-            <TextBox Text="{Binding Minute}" Width="68" Height="58" MaxLength="2" FontSize="30" FontWeight="SemiBold" TextAlignment="Center" VerticalContentAlignment="Center" AutomationProperties.Name="Minute" />
+            <TextBox x:Name="MinuteBox" Text="{Binding Minute}" Width="68" Height="58" MaxLength="2" FontSize="30" FontWeight="SemiBold" TextAlignment="Center" VerticalContentAlignment="Center" AutomationProperties.Name="Minute" />
           </StackPanel>
           <WrapPanel VerticalAlignment="Center" ItemSpacing="6" LineSpacing="6" Width="220">
             <Button Classes="chip" Content="+15 min" Command="{Binding AddMinutesCommand}"><Button.CommandParameter><x:Int32>15</x:Int32></Button.CommandParameter></Button>
@@ -95,7 +103,7 @@
           <StackPanel Orientation="Horizontal" Spacing="8">
             <c:Icon Width="15" Height="15" Data="{StaticResource IconClock}" Stroke="#52525B" VerticalAlignment="Center" />
             <TextBlock VerticalAlignment="Center" Foreground="#3F3F46" TextWrapping="Wrap">
-              <Run Text="First reminder in " /><Run Text="{Binding FirstRingDistance}" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" /><Run Text=" · " /><Run Text="{Binding FirstRingWhen}" />
+              <Run Text="{Binding FirstRingPrefix}" /><Run Text="{Binding FirstRingDistance}" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" /><Run Text=" · " /><Run Text="{Binding FirstRingWhen}" />
             </TextBlock>
           </StackPanel>
         </Border>

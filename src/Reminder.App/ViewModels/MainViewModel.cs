@@ -14,7 +14,8 @@ public enum ListFilter { All, Today, Off }
 public interface IAppShell
 {
     void ShowMain();
-    void OpenEditor(ReminderItem? item, bool forceEnable = false);
+    void OpenEditor(ReminderItem? item, bool forceEnable = false, ReminderItem? prefill = null);
+    void OpenQuickAdd();
     void OpenUpdateDialog();
     Task<bool> ConfirmAsync(string title, string name, string detail, string confirmLabel);
     void Exit();
@@ -40,9 +41,10 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _reminders = reminders; _clock = clock; _settings = settings; _startup = startup; _sound = sound; Update = update; _scheduler = scheduler;
         _scheduler.PauseChanged += (_, _) => Dispatcher.UIThread.Post(RefreshSummary);
+        _scheduler.SnoozeChanged += (_, _) => Dispatcher.UIThread.Post(() => Rebuild());
         _reminders.Changed += (_, _) => Dispatcher.UIThread.Post(() => _ = ReloadAsync());
         _tick = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
-        _tick.Tick += (_, _) => RefreshSummary();
+        _tick.Tick += (_, _) => { if (Rows.Any(r => r.IsSnoozed)) Rebuild(); else RefreshSummary(); };
         _tick.Start();
     }
 
@@ -66,6 +68,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _pausedText = "";
     [ObservableProperty] private bool _hasNoReminders;
     [ObservableProperty] private bool _noResults;
+    [ObservableProperty] private bool _hasRows;
     [ObservableProperty] private string _noResultsText = "";
     public bool HasBannerError => BannerError is not null;
     public bool HasReminders => !HasNoReminders;
@@ -114,8 +117,13 @@ public sealed partial class MainViewModel : ObservableObject
         if (term.Length > 0) q = q.Where(r => r.Message.Contains(term, StringComparison.CurrentCultureIgnoreCase));
 
         Rows.Clear();
-        foreach (var r in q) Rows.Add(new ReminderRowViewModel(r, OnToggleAsync, row => Shell?.OpenEditor(row.Item), DeleteRowAsync, DuplicateRowAsync));
+        var snoozes = _scheduler.Snoozes.ToDictionary(s => s.ReminderId);
+        // Snoozed reminders move to the top.
+        foreach (var r in q.OrderBy(r => snoozes.ContainsKey(r.Id) ? 0 : 1))
+            Rows.Add(new ReminderRowViewModel(r, OnToggleAsync, row => Shell?.OpenEditor(row.Item), DeleteRowAsync, DuplicateRowAsync,
+                snoozes.GetValueOrDefault(r.Id), now, row => _scheduler.CancelSnooze(row.Item.Id)));
         IsEmpty = Rows.Count == 0 && _all.Count > 0 && term.Length == 0;
+        HasRows = Rows.Count > 0;
         HasNoReminders = _all.Count == 0;
         NoResults = term.Length > 0 && Rows.Count == 0;
         NoResultsText = $"No reminders match “{term}”";
@@ -146,7 +154,7 @@ public sealed partial class MainViewModel : ObservableObject
             else
             {
                 NextPrefix = ""; NextMessage = "";
-                NextSuffix = _all.Count == 0 ? "No reminders yet" : _all.All(r => !r.Enabled) ? "No upcoming reminders · all are turned off" : "No upcoming reminders";
+                NextSuffix = _all.Count == 0 ? "No upcoming reminders" : _all.All(r => !r.Enabled) ? "No upcoming reminders · all are turned off" : "No upcoming reminders";
             }
         }
         Shell?.RaiseTrayStateChanged();

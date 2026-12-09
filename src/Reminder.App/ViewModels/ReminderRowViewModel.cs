@@ -27,11 +27,21 @@ public sealed partial class ReminderRowViewModel : ObservableObject
     private readonly Action<ReminderRowViewModel> _edit;
     private readonly Func<ReminderRowViewModel, Task> _delete;
     private readonly Func<ReminderRowViewModel, Task> _duplicate;
+    private readonly Action<ReminderRowViewModel>? _cancelSnooze;
     private bool _silent;
 
     public ReminderRowViewModel(ReminderItem item, Func<ReminderRowViewModel, bool, Task> toggle,
-        Action<ReminderRowViewModel> edit, Func<ReminderRowViewModel, Task> delete, Func<ReminderRowViewModel, Task> duplicate)
+        Action<ReminderRowViewModel> edit, Func<ReminderRowViewModel, Task> delete, Func<ReminderRowViewModel, Task> duplicate,
+        Reminder.Core.Services.SnoozeEntry? snooze = null, DateTime? now = null, Action<ReminderRowViewModel>? cancelSnooze = null)
     {
+        _cancelSnooze = cancelSnooze;
+        if (snooze is not null && now is { } n)
+        {
+            IsSnoozed = true;
+            SnoozedTime = ReminderFormat.Time(TimeOnly.FromDateTime(snooze.Until));
+            SnoozeLine = $"until {SnoozedTime} · {ReminderFormat.RelativeIn(snooze.Until - n)}";
+            SnoozeUntil = snooze.Until;
+        }
         Item = item; _toggle = toggle; _edit = edit; _delete = delete; _duplicate = duplicate;
         Time = ReminderFormat.Time(item.Time);
         Message = item.Message;
@@ -43,6 +53,12 @@ public sealed partial class ReminderRowViewModel : ObservableObject
     }
 
     public ReminderItem Item { get; }
+    public bool IsSnoozed { get; }
+    public bool NotSnoozed => !IsSnoozed;
+    public string SnoozedTime { get; } = "";
+    public string SnoozeLine { get; } = "";
+    public DateTime SnoozeUntil { get; }
+    [RelayCommand] private void CancelSnooze() => _cancelSnooze?.Invoke(this);
     public string Time { get; }
     public string Message { get; }
     public string? Label { get; }
