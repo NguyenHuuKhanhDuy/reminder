@@ -14,7 +14,12 @@ public partial class MainWindow : Window
     private FlyoutBase? _openMenu;
 
     private void OnRowMenuOpened(object? sender, EventArgs e) { _openMenu = sender as FlyoutBase; SetOpen(sender, true); }
-    private void OnMenuItemClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => _openMenu?.Hide();
+    private void OnMenuItemClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        // Close after the button has run its command: closing detaches it from the row and drops its DataContext.
+        var menu = _openMenu;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => menu?.Hide());
+    }
 
     private void OnRowMenuClosed(object? sender, EventArgs e) { _openMenu = null; SetOpen(sender, false); }
 
