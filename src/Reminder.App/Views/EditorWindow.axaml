@@ -1,0 +1,94 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Reminder.App.ViewModels"
+        x:Class="Reminder.App.Views.EditorWindow"
+        x:DataType="vm:EditorViewModel"
+        Title="{Binding Title}" Width="480" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" Icon="avares://Reminder/Assets/reminder-64.png">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceAlt}" BorderBrush="#E4E4E0" BorderThickness="0,1,0,0" Padding="22,14">
+      <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+        <Button Classes="secondary" Content="Cancel" Command="{Binding CancelCommand}" />
+        <Button Classes="primary" Content="Save reminder" Command="{Binding SaveCommand}" />
+      </StackPanel>
+    </Border>
+
+    <StackPanel Margin="22,20" Spacing="20">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="label" Text="Message" />
+        <TextBox x:Name="MessageBox" Classes="multiline" Text="{Binding Message}" AcceptsReturn="False" TextWrapping="Wrap" MinHeight="72" MaxLength="200" FontSize="14"
+                 AutomationProperties.Name="Message" />
+      </StackPanel>
+
+      <StackPanel Spacing="8">
+        <TextBlock Classes="label" Text="Time" />
+        <StackPanel Orientation="Horizontal" Spacing="14">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBox Text="{Binding Hour}" Width="68" Height="58" MaxLength="2" FontSize="30" FontWeight="SemiBold" TextAlignment="Center" VerticalContentAlignment="Center" AutomationProperties.Name="Hour" />
+            <TextBlock Text=":" FontSize="28" FontWeight="SemiBold" Foreground="#A1A1AA" VerticalAlignment="Center" />
+            <TextBox Text="{Binding Minute}" Width="68" Height="58" MaxLength="2" FontSize="30" FontWeight="SemiBold" TextAlignment="Center" VerticalContentAlignment="Center" AutomationProperties.Name="Minute" />
+          </StackPanel>
+          <WrapPanel VerticalAlignment="Center" ItemSpacing="6" LineSpacing="6" Width="220">
+            <Button Classes="chip" Content="+15 min" Command="{Binding AddMinutesCommand}"><Button.CommandParameter><x:Int32>15</x:Int32></Button.CommandParameter></Button>
+            <Button Classes="chip" Content="+30 min" Command="{Binding AddMinutesCommand}"><Button.CommandParameter><x:Int32>30</x:Int32></Button.CommandParameter></Button>
+            <Button Classes="chip" Content="+1 hour" Command="{Binding AddMinutesCommand}"><Button.CommandParameter><x:Int32>60</x:Int32></Button.CommandParameter></Button>
+          </WrapPanel>
+        </StackPanel>
+      </StackPanel>
+
+      <StackPanel Spacing="10">
+        <TextBlock Classes="label" Text="Repeat" />
+        <Border Background="#F1F1EE" CornerRadius="9" Padding="3">
+          <UniformGrid Rows="1">
+            <Button Classes="seg" Classes.active="{Binding IsOnce}" Content="Once" Command="{Binding SelectModeCommand}" CommandParameter="Once" />
+            <Button Classes="seg" Classes.active="{Binding IsDaily}" Content="Daily" Command="{Binding SelectModeCommand}" CommandParameter="Daily" />
+            <Button Classes="seg" Classes.active="{Binding IsCustom}" Content="Custom days" Command="{Binding SelectModeCommand}" CommandParameter="Custom" />
+          </UniformGrid>
+        </Border>
+
+        <StackPanel IsVisible="{Binding IsCustom}" Spacing="8">
+          <ItemsControl ItemsSource="{Binding Days}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DayToggle">
+                <Button Classes="day" Classes.on="{Binding On}" Content="{Binding Name}" Margin="3,0" Padding="0"
+                        Command="{Binding $parent[ItemsControl].((vm:EditorViewModel)DataContext).ToggleDayCommand}" CommandParameter="{Binding}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Classes="link" Content="Weekdays" Command="{Binding PickDaysCommand}" CommandParameter="work" />
+            <Button Classes="link" Content="Weekends" Command="{Binding PickDaysCommand}" CommandParameter="weekend" />
+            <Button Classes="link" Content="Every day" Command="{Binding PickDaysCommand}" CommandParameter="all" />
+          </StackPanel>
+        </StackPanel>
+
+        <Grid IsVisible="{Binding IsOnce}" ColumnDefinitions="*,Auto">
+          <TextBlock Text="Date" VerticalAlignment="Center" Foreground="#3F3F46" />
+          <DatePicker Grid.Column="1" SelectedDate="{Binding OnceDate}" />
+        </Grid>
+
+        <TextBlock IsVisible="{Binding IsDaily}" Classes="muted" Text="{Binding DailyText}" />
+      </StackPanel>
+
+      <StackPanel Spacing="12">
+        <Border Height="1" Background="{DynamicResource LineSoft}" />
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="Sound" VerticalAlignment="Center" Foreground="#3F3F46" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+            <ComboBox Width="130" ItemsSource="{Binding SoundOptions}" SelectedItem="{Binding SelectedSound}" />
+            <Button Classes="secondary" Padding="0" Width="34" MinHeight="34" Content="▶" Command="{Binding PreviewSoundCommand}" AutomationProperties.Name="Preview sound" />
+          </StackPanel>
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="Default snooze" VerticalAlignment="Center" Foreground="#3F3F46" />
+          <ComboBox Grid.Column="1" Width="170" ItemsSource="{Binding SnoozeOptions}" SelectedItem="{Binding SelectedSnooze}">
+            <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Int32"><TextBlock Text="{Binding, StringFormat='{}{0} minutes'}" /></DataTemplate></ComboBox.ItemTemplate>
+          </ComboBox>
+        </Grid>
+      </StackPanel>
+
+      <TextBlock IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding Error}" Foreground="#B91C1C" TextWrapping="Wrap" />
+    </StackPanel>
+  </DockPanel>
+</Window>

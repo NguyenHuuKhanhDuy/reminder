@@ -1,0 +1,67 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Reminder.App.ViewModels"
+        x:Class="Reminder.App.Views.PopupWindow"
+        x:DataType="vm:PopupViewModel"
+        Title="Reminder" SystemDecorations="None" Topmost="True" ShowInTaskbar="False" ShowActivated="False"
+        CanResize="False" Background="Transparent" TransparencyLevelHint="Transparent"
+        Icon="avares://Reminder/Assets/reminder-64.png">
+  <Panel Background="#8C0F141C">
+    <Border Width="480" VerticalAlignment="Center" HorizontalAlignment="Center" CornerRadius="16" ClipToBounds="True"
+            Background="White" BoxShadow="0 24 64 0 #59000000"
+            AutomationProperties.AutomationId="ReminderAlert" AutomationProperties.Name="{Binding First.Message}">
+      <StackPanel>
+        <StackPanel Spacing="14" Margin="36,32,36,24" HorizontalAlignment="Stretch">
+          <Border Width="56" Height="56" CornerRadius="28" Background="{DynamicResource AccentSoft}" HorizontalAlignment="Center">
+            <Path Width="21" Height="24" Stretch="Uniform" Data="{StaticResource BellIcon}" Stroke="{DynamicResource Accent}" StrokeThickness="2.3"
+                  StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+
+          <!-- One reminder -->
+          <StackPanel IsVisible="{Binding IsSingle}" Spacing="14">
+            <TextBlock Text="{Binding First.Header}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding First.Message}" FontSize="26" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding First.Repeat}" FontSize="13" Classes="muted" HorizontalAlignment="Center" />
+          </StackPanel>
+
+          <!-- Several reminders -->
+          <StackPanel IsVisible="{Binding IsGroup}" Spacing="10">
+            <TextBlock Text="Reminders" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" />
+            <ScrollViewer MaxHeight="260">
+              <ItemsControl ItemsSource="{Binding Items}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PopupItemViewModel">
+                    <Border BorderBrush="{DynamicResource LineSoft}" BorderThickness="1" CornerRadius="10" Padding="12,10">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <StackPanel Spacing="2">
+                          <TextBlock Text="{Binding Header}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
+                          <TextBlock Text="{Binding Message}" FontSize="15" FontWeight="Medium" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="secondary" MinHeight="34" Padding="14,0" Content="Done" VerticalAlignment="Center"
+                                Command="{Binding $parent[Window].((vm:PopupViewModel)DataContext).DoneCommand}" CommandParameter="{Binding}" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </StackPanel>
+        </StackPanel>
+
+        <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="#E4E4E0" BorderThickness="0,1,0,0" Padding="24,18,24,22">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+              <TextBlock Text="Snooze for" Foreground="#3F3F46" VerticalAlignment="Center" />
+              <Button Grid.Column="1" Classes="secondary" MinHeight="36" Padding="14,0" Content="5 min" Command="{Binding SnoozeCommand}"><Button.CommandParameter><x:Int32>5</x:Int32></Button.CommandParameter></Button>
+              <Button Grid.Column="2" Classes="secondary" MinHeight="36" Padding="14,0" Content="10 min" Command="{Binding SnoozeCommand}"><Button.CommandParameter><x:Int32>10</x:Int32></Button.CommandParameter></Button>
+              <Button Grid.Column="3" Classes="secondary" MinHeight="36" Padding="14,0" Content="30 min" Command="{Binding SnoozeCommand}"><Button.CommandParameter><x:Int32>30</x:Int32></Button.CommandParameter></Button>
+            </Grid>
+            <Button Classes="primary" MinHeight="46" FontSize="15" HorizontalAlignment="Stretch" Content="{Binding DoneLabel}"
+                    Command="{Binding DoneAllCommand}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Border>
+  </Panel>
+</Window>

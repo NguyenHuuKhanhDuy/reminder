@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Reminder.App.ViewModels"
+        x:Class="Reminder.App.Views.ToastWindow"
+        x:DataType="vm:UpdateViewModel"
+        Title="Reminders update" Width="392" Height="200" SystemDecorations="None" Topmost="True" ShowInTaskbar="False" ShowActivated="False"
+        CanResize="False" Background="Transparent" TransparencyLevelHint="Transparent">
+  <Border Margin="14" Background="White" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="10" Padding="16,14"
+          BoxShadow="0 16 40 0 #4D000000">
+    <StackPanel Spacing="12">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+        <Path Width="12" Height="14" Stretch="Uniform" Data="{StaticResource BellIcon}" Stroke="{DynamicResource Accent}" StrokeThickness="2.2"
+              StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" Text="Reminders" FontSize="12" Classes="muted" VerticalAlignment="Center" />
+        <Button Grid.Column="2" Classes="ghost" Content="✕" Width="28" MinHeight="28" Padding="0" Click="OnClose" AutomationProperties.Name="Dismiss" />
+      </Grid>
+      <StackPanel Spacing="4">
+        <TextBlock Text="{Binding ToastTitle}" FontSize="14" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding ToastSummary}" Foreground="#3F3F46" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+      </StackPanel>
+      <UniformGrid Rows="1" ColumnSpacing="8">
+        <Button Classes="primary" MinHeight="34" HorizontalAlignment="Stretch" Content="Update now" Click="OnUpdateNow" />
+        <Button Classes="secondary" MinHeight="34" HorizontalAlignment="Stretch" Content="Later" Click="OnClose" />
+      </UniformGrid>
+    </StackPanel>
+  </Border>
+</Window>

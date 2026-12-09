@@ -1,0 +1,128 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Reminder.App.ViewModels"
+        x:Class="Reminder.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Reminders" Width="960" Height="700" MinWidth="640" MinHeight="460"
+        WindowStartupLocation="CenterScreen" Icon="avares://Reminder/Assets/reminder-64.png">
+  <DockPanel>
+    <!-- Footer -->
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceAlt}" BorderBrush="#E4E4E0" BorderThickness="0,1,0,0" MinHeight="46" Padding="28,6">
+      <Grid ColumnDefinitions="*,Auto">
+        <WrapPanel VerticalAlignment="Center" ItemSpacing="22">
+          <StackPanel Orientation="Horizontal" Spacing="8" ToolTip.Tip="{Binding StartupHint}">
+            <CheckBox Content="Start with Windows" IsChecked="{Binding StartWithWindows}" IsEnabled="{Binding IsStartupSupported}" />
+          </StackPanel>
+          <CheckBox Content="Hide to tray when closed" IsChecked="{Binding HideToTray}" />
+        </WrapPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+          <Button Classes="link" Content="Sound settings">
+            <Button.Flyout>
+              <Flyout Placement="TopEdgeAlignedRight" VerticalOffset="-6">
+                <StackPanel Spacing="10" Width="240">
+                  <TextBlock Classes="label" Text="Default sound for new reminders" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                    <ComboBox ItemsSource="{Binding SoundIds}" SelectedItem="{Binding DefaultSound}" HorizontalAlignment="Stretch" />
+                    <Button Grid.Column="1" Classes="secondary" Padding="10,0" MinHeight="32" Command="{Binding PreviewDefaultSoundCommand}" AutomationProperties.Name="Preview sound" Content="▶" />
+                  </Grid>
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+          <TextBlock Classes="muted" FontSize="12" Text="{Binding Update.VersionLabel}" VerticalAlignment="Center" />
+          <Button Classes="link" Content="Check for updates" Command="{Binding Update.CheckNowCommand}" IsEnabled="{Binding !Update.IsBusy}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <StackPanel DockPanel.Dock="Bottom" IsVisible="{Binding Update.HasMessage}" Background="#FFF7ED">
+      <TextBlock Margin="28,8" Text="{Binding Update.Message}" Foreground="#9A3412" TextWrapping="Wrap" />
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Bottom" IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Background="#FEF2F2">
+      <TextBlock Margin="28,8" Text="{Binding Notice}" Foreground="#991B1B" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="28,22,28,12" RowSpacing="16">
+      <!-- Header -->
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Reminders" FontSize="24" FontWeight="Bold" />
+          <TextBlock FontSize="13" Foreground="{DynamicResource InkMuted}" TextTrimming="CharacterEllipsis">
+            <Run Text="{Binding NextPrefix}" /><Run Text="{Binding NextMessage}" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" /><Run Text="{Binding NextSuffix}" />
+          </TextBlock>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Bottom">
+          <TextBox Width="220" Height="38" Watermark="Search reminders" Text="{Binding SearchText}" AutomationProperties.Name="Search reminders">
+            <TextBox.InnerLeftContent>
+              <Path Margin="12,0,0,0" Width="15" Height="15" Stretch="Uniform" Stroke="#71717A" StrokeThickness="2" StrokeLineCap="Round"
+                    Data="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M20 20l-3.5-3.5" />
+            </TextBox.InnerLeftContent>
+          </TextBox>
+          <Button Classes="primary" Command="{Binding NewReminderCommand}" Content="+  New reminder" />
+        </StackPanel>
+      </Grid>
+
+      <!-- Update banner -->
+      <Border Grid.Row="1" IsVisible="{Binding Update.BannerVisible}" Background="#EEF3FE" BorderBrush="#D5E1FB" BorderThickness="1" CornerRadius="10" Padding="14,8,10,8">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10">
+          <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+            <Run Text="{Binding Update.BannerTitle}" FontWeight="SemiBold" /> <Run Text="{Binding Update.BannerSub}" Foreground="#3F3F46" />
+          </TextBlock>
+          <Button Grid.Column="1" Classes="link" Content="What’s new" Command="{Binding Update.ShowDialogCommand}" />
+          <Button Grid.Column="2" Classes="primary" MinHeight="32" Padding="14,0" Content="Update now" Command="{Binding Update.UpdateNowCommand}" />
+          <Button Grid.Column="3" Classes="ghost" Content="✕" Width="32" Command="{Binding Update.LaterCommand}" AutomationProperties.Name="Dismiss" />
+        </Grid>
+      </Border>
+
+      <!-- Tabs -->
+      <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="4">
+        <Button Classes="tab" Classes.active="{Binding IsAllTab}" Command="{Binding SelectTabCommand}" CommandParameter="All" Content="{Binding AllLabel}" />
+        <Button Classes="tab" Classes.active="{Binding IsTodayTab}" Command="{Binding SelectTabCommand}" CommandParameter="Today" Content="{Binding TodayLabel}" />
+        <Button Classes="tab" Classes.active="{Binding IsOffTab}" Command="{Binding SelectTabCommand}" CommandParameter="Off" Content="{Binding OffLabel}" />
+      </StackPanel>
+
+      <!-- List -->
+      <Panel Grid.Row="3">
+        <TextBlock IsVisible="{Binding IsEmpty}" Text="{Binding EmptyText}" Classes="muted" HorizontalAlignment="Center" Margin="0,40" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ReminderRowViewModel">
+                <Border BorderBrush="{DynamicResource LineSoft}" BorderThickness="1" CornerRadius="10" Padding="14,8" Background="{DynamicResource Surface}"
+                        Opacity="{Binding IsOn, Converter={x:Static vm:Converters.OnOpacity}}">
+                  <Grid ColumnDefinitions="76,*,Auto,Auto" ColumnSpacing="14">
+                    <TextBlock Text="{Binding Time}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Message}" FontSize="14" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                      <ItemsControl ItemsSource="{Binding Chips}" IsVisible="{Binding HasChips}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:DayChip">
+                            <Border Classes="daychip" Classes.on="{Binding On}" Width="22" Height="18" CornerRadius="4">
+                              <TextBlock Text="{Binding Letter}" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <TextBlock Text="{Binding Label}" IsVisible="{Binding HasLabel}" FontSize="12" Classes="muted" />
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="2" OnContent="" OffContent="" IsChecked="{Binding IsOn}" VerticalAlignment="Center" AutomationProperties.Name="Turn reminder on or off" />
+                    <Button Grid.Column="3" Classes="ghost" Content="⋯" FontSize="18" Width="36" VerticalAlignment="Center" AutomationProperties.Name="More options">
+                      <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                          <MenuItem Header="Edit" Command="{Binding EditCommand}" />
+                          <MenuItem Header="Delete" Command="{Binding DeleteCommand}" />
+                        </MenuFlyout>
+                      </Button.Flyout>
+                    </Button>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Panel>
+    </Grid>
+  </DockPanel>
+</Window>

@@ -1,0 +1,80 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Reminder.App.ViewModels"
+        x:Class="Reminder.App.Views.UpdateWindow"
+        x:DataType="vm:UpdateViewModel"
+        Title="Software update" Width="560" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterScreen" Icon="avares://Reminder/Assets/reminder-64.png">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceAlt}" BorderBrush="#E4E4E0" BorderThickness="0,1,0,0" Padding="22,14">
+      <Grid>
+        <!-- Update available -->
+        <Grid IsVisible="{Binding IsAvailable}" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+          <Button Classes="link" Content="Skip this version" Command="{Binding SkipCommand}" HorizontalAlignment="Left" VerticalAlignment="Center" Foreground="#52525B" />
+          <Button Grid.Column="1" Classes="secondary" Content="Remind me later" Click="OnLater" />
+          <Button Grid.Column="2" Classes="primary" Content="Update now" Command="{Binding UpdateNowCommand}" IsEnabled="{Binding HasUpdate}" />
+        </Grid>
+        <!-- Downloading -->
+        <StackPanel IsVisible="{Binding IsDownloading}" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="primary" Content="Installing…" IsEnabled="False" />
+        </StackPanel>
+        <!-- Ready -->
+        <StackPanel IsVisible="{Binding IsReady}" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Classes="secondary" Content="Restart later" Command="{Binding RestartLaterCommand}" Click="OnLater" />
+          <Button Classes="primary" Content="Restart now" Command="{Binding RestartNowCommand}" IsEnabled="{Binding CanRestartNow}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <StackPanel Margin="26,24" Spacing="20">
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <Image Source="avares://Reminder/Assets/reminder-256.png" Width="56" Height="56" VerticalAlignment="Center" />
+        <StackPanel Spacing="4" VerticalAlignment="Center">
+          <TextBlock Text="A new version is available" FontSize="20" FontWeight="Bold" />
+          <TextBlock Text="{Binding DialogDetail}" Classes="muted" />
+        </StackPanel>
+      </StackPanel>
+
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <Border Background="#F1F1EE" CornerRadius="6" Padding="10,4"><TextBlock Text="{Binding CurrentVersion, StringFormat='Current {0}'}" Foreground="#3F3F46" /></Border>
+        <TextBlock Text="→" VerticalAlignment="Center" Foreground="#71717A" />
+        <Border Background="{DynamicResource AccentSoft}" CornerRadius="6" Padding="10,4"><TextBlock Text="{Binding NewVersion, StringFormat='New {0}'}" Foreground="#1D4ED8" FontWeight="SemiBold" /></Border>
+      </StackPanel>
+
+      <StackPanel Spacing="10" IsVisible="{Binding Notes.Count}">
+        <TextBlock Classes="label" Text="What’s new" />
+        <Border BorderBrush="{DynamicResource LineSoft}" BorderThickness="1" CornerRadius="10" Padding="16,14">
+          <ItemsControl ItemsSource="{Binding Notes}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ReleaseNote">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Border Background="{Binding TagBackground}" CornerRadius="4" Padding="6,1" VerticalAlignment="Top" IsVisible="{Binding Tag, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding Tag}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding TagForeground}" />
+                  </Border>
+                  <TextBlock Text="{Binding Text}" TextWrapping="Wrap" MaxWidth="440" Foreground="#27272A" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+      </StackPanel>
+
+      <StackPanel IsVisible="{Binding IsDownloading}" Spacing="8">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="Downloading update…" />
+          <TextBlock Grid.Column="1" Text="{Binding ProgressText}" Classes="muted" />
+        </Grid>
+        <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" Height="8" />
+      </StackPanel>
+
+      <Border IsVisible="{Binding IsReady}" Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1" CornerRadius="8" Padding="14,10">
+        <TextBlock Text="Update downloaded. Restart to finish — your reminders are kept." Foreground="#166534" TextWrapping="Wrap" />
+      </Border>
+
+      <TextBlock IsVisible="{Binding HasMessage}" Text="{Binding Message}" Foreground="#9A3412" TextWrapping="Wrap" />
+
+      <CheckBox Content="Check for updates automatically" IsChecked="{Binding AutoCheck}" />
+    </StackPanel>
+  </DockPanel>
+</Window>
